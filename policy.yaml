@@ -1,0 +1,56 @@
+version: "1.0"
+
+policies:
+  - name: "frontend-cannot-connect-database"
+    description: "Frontend pods should not directly connect to database on port 3306"
+    action: "deny"
+    severity: "high"
+    source:
+      podNames:
+        - "frontend"
+      namespaces:
+        - "default"
+    destination:
+      podNames:
+        - "database"
+      ports:
+        - 3306
+
+  - name: "block-external-mysql-access"
+    description: "Block all MySQL access to external networks"
+    action: "deny"
+    severity: "medium"
+    source:
+      namespaces:
+        - "default"
+        - "production"
+    destination:
+      ports:
+        - 3306
+      cidrs:
+        - "0.0.0.0/0"
+
+  - name: "deny-dev-to-prod"
+    description: "Development namespace cannot connect to production namespace"
+    action: "deny"
+    severity: "critical"
+    source:
+      namespaces:
+        - "development"
+    destination:
+      namespaces:
+        - "production"
+
+  - name: "block-sensitive-ports-from-web"
+    description: "Web pods should not access sensitive internal ports"
+    action: "deny"
+    severity: "high"
+    source:
+      labels:
+        app: "web"
+    destination:
+      ports:
+        - 22
+        - 6379
+        - 9200
+        - 27017
